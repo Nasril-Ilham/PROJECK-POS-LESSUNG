@@ -1,0 +1,307 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/*
+ * LessungCoffee POS design tokens — sumber: docs/design-system.md
+ * Light mode default; dark mode aktif dengan class "dark" pada <html>.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+    /* Status (sama untuk light & dark) */
+    --ls-success: #1e6b43;
+    --ls-on-success: #ffffff;
+    --ls-success-container: #d5f5e3;
+    --ls-on-success-container: #0b3d22;
+    --ls-warning: #9a5b00;
+    --ls-on-warning: #ffffff;
+    --ls-warning-container: #ffe8c2;
+    --ls-on-warning-container: #4d2c00;
+
+    /* Light */
+    --ls-primary: #153528;
+    --ls-on-primary: #ffffff;
+    --ls-primary-container: #2c4c3e;
+    --ls-on-primary-container: #c7ebd8;
+    --ls-secondary: #994626;
+    --ls-on-secondary: #ffffff;
+    --ls-secondary-container: #ffdbcf;
+    --ls-on-secondary-container: #5c1a00;
+    --ls-tertiary: #643f00;
+    --ls-on-tertiary: #ffffff;
+    --ls-tertiary-container: #ffddb7;
+    --ls-on-tertiary-container: #462a00;
+    --ls-error: #ba1a1a;
+    --ls-on-error: #ffffff;
+    --ls-error-container: #ffdad5;
+    --ls-on-error-container: #930009;
+    --ls-background: #fff8f5;
+    --ls-on-background: #201a16;
+    --ls-surface: #fff8f5;
+    --ls-surface-dim: #e4d8d0;
+    --ls-surface-bright: #fff8f5;
+    --ls-surface-container-lowest: #ffffff;
+    --ls-surface-container-low: #fef1e9;
+    --ls-surface-container: #f8ebe4;
+    --ls-surface-container-high: #f3e6de;
+    --ls-surface-container-highest: #ede0d8;
+    --ls-on-surface: #201a16;
+    --ls-surface-variant: #dde4de;
+    --ls-on-surface-variant: #414844;
+    --ls-outline: #727974;
+    --ls-outline-variant: #d0c4bd;
+    --ls-inverse-surface: #362f2a;
+    --ls-inverse-on-surface: #fbeee6;
+    --ls-inverse-primary: #abcfbc;
+
+    /* Aksen brand: Golden Crema */
+    --ls-crema: #e6a855;
+    --ls-crema-deep: #452a00;
+
+    color-scheme: light;
+}
+
+.dark {
+    --ls-primary: #abcfbc;
+    --ls-on-primary: #163629;
+    --ls-primary-container: #2c4c3e;
+    --ls-on-primary-container: #c7ebd8;
+    --ls-secondary: #ffb59b;
+    --ls-on-secondary: #5c1a00;
+    --ls-secondary-container: #7e3113;
+    --ls-on-secondary-container: #ffdbcf;
+    --ls-tertiary: #fbba65;
+    --ls-on-tertiary: #462a00;
+    --ls-tertiary-container: #633e00;
+    --ls-on-tertiary-container: #ffddb7;
+    --ls-error: #ffb4ab;
+    --ls-on-error: #690004;
+    --ls-error-container: #930009;
+    --ls-on-error-container: #ffdad5;
+    --ls-background: #18120e;
+    --ls-on-background: #ede0d8;
+    --ls-surface: #18120e;
+    --ls-surface-dim: #18120e;
+    --ls-surface-bright: #3f3833;
+    --ls-surface-container-lowest: #120d09;
+    --ls-surface-container-low: #201a16;
+    --ls-surface-container: #251e1a;
+    --ls-surface-container-high: #2f2924;
+    --ls-surface-container-highest: #3b332e;
+    --ls-on-surface: #ede0d8;
+    --ls-surface-variant: #414844;
+    --ls-on-surface-variant: #c1c8c2;
+    --ls-outline: #8b928d;
+    --ls-outline-variant: #414844;
+    --ls-inverse-surface: #ede0d8;
+    --ls-inverse-on-surface: #362f2a;
+    --ls-inverse-primary: #456556;
+
+    color-scheme: dark;
+}
+
+@theme inline {
+    /* Warna → bg-primary, text-on-primary, bg-surface-container-low, border-outline-variant, dst. */
+    --color-success: var(--ls-success);
+    --color-on-success: var(--ls-on-success);
+    --color-success-container: var(--ls-success-container);
+    --color-on-success-container: var(--ls-on-success-container);
+    --color-warning: var(--ls-warning);
+    --color-on-warning: var(--ls-on-warning);
+    --color-warning-container: var(--ls-warning-container);
+    --color-on-warning-container: var(--ls-on-warning-container);
+    --color-primary: var(--ls-primary);
+    --color-on-primary: var(--ls-on-primary);
+    --color-primary-container: var(--ls-primary-container);
+    --color-on-primary-container: var(--ls-on-primary-container);
+    --color-secondary: var(--ls-secondary);
+    --color-on-secondary: var(--ls-on-secondary);
+    --color-secondary-container: var(--ls-secondary-container);
+    --color-on-secondary-container: var(--ls-on-secondary-container);
+    --color-tertiary: var(--ls-tertiary);
+    --color-on-tertiary: var(--ls-on-tertiary);
+    --color-tertiary-container: var(--ls-tertiary-container);
+    --color-on-tertiary-container: var(--ls-on-tertiary-container);
+    --color-error: var(--ls-error);
+    --color-on-error: var(--ls-on-error);
+    --color-error-container: var(--ls-error-container);
+    --color-on-error-container: var(--ls-on-error-container);
+    --color-background: var(--ls-background);
+    --color-on-background: var(--ls-on-background);
+    --color-surface: var(--ls-surface);
+    --color-surface-dim: var(--ls-surface-dim);
+    --color-surface-bright: var(--ls-surface-bright);
+    --color-surface-container-lowest: var(--ls-surface-container-lowest);
+    --color-surface-container-low: var(--ls-surface-container-low);
+    --color-surface-container: var(--ls-surface-container);
+    --color-surface-container-high: var(--ls-surface-container-high);
+    --color-surface-container-highest: var(--ls-surface-container-highest);
+    --color-on-surface: var(--ls-on-surface);
+    --color-surface-variant: var(--ls-surface-variant);
+    --color-on-surface-variant: var(--ls-on-surface-variant);
+    --color-outline: var(--ls-outline);
+    --color-outline-variant: var(--ls-outline-variant);
+    --color-inverse-surface: var(--ls-inverse-surface);
+    --color-inverse-on-surface: var(--ls-inverse-on-surface);
+    --color-inverse-primary: var(--ls-inverse-primary);
+    --color-crema: var(--ls-crema);
+    --color-crema-deep: var(--ls-crema-deep);
+}
+
+@theme {
+    /* Font → font-display, font-sans, font-mono */
+    --font-display: 'Alata', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Spacing (grid 4px/8px) → p-gutter-md, gap-gutter-sm, px-page-margin, py-section */
+    --spacing-gutter-xs: 4px;
+    --spacing-gutter-sm: 8px;
+    --spacing-gutter-md: 16px;
+    --spacing-gutter-lg: 24px;
+    --spacing-gutter-xl: 32px;
+    --spacing-section: 40px;
+    --spacing-page-margin: 24px;
+
+    /* Radius → rounded-sm, rounded, rounded-md (tombol/input), rounded-lg (kartu), rounded-xl (modal), rounded-full (chip) */
+    --radius-sm: 6px;
+    --radius: 10px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+
+    /* Motion → ease-state, ease-surface-enter, ease-surface-exit */
+    --ease-state: ease-out;
+    --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+    --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+    --default-transition-duration: 120ms;
+    --default-transition-timing-function: ease-out;
+}
+
+/* Tipografi → class "type-headline-md", "type-body-md", "type-mono-md", dst. */
+@utility type-display-lg {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 36px;
+    letter-spacing: -0.25px;
+
+    @media (width >= 48rem) {
+        font-size: 40px;
+        line-height: 48px;
+        letter-spacing: -0.5px;
+    }
+}
+
+@utility type-headline-lg {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 34px;
+    letter-spacing: -0.2px;
+}
+
+@utility type-headline-md {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 28px;
+    letter-spacing: 0;
+}
+
+@utility type-title-lg {
+    font-family: var(--font-sans);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+    letter-spacing: 0;
+}
+
+@utility type-title-md {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+    letter-spacing: 0;
+}
+
+@utility type-body-lg {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 24px;
+    letter-spacing: 0;
+}
+
+@utility type-body-md {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    letter-spacing: 0;
+}
+
+@utility type-label-lg {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+}
+
+@utility type-label-md {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.2px;
+}
+
+@utility type-mono-md {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Motion → class "transition-state" (tap tombol/chip), "transition-surface" (panel/drawer) */
+@utility transition-state {
+    transition-property: color, background-color, border-color, outline-color, opacity, transform;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+}
+
+@utility transition-surface {
+    transition-property: opacity, transform;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Angka Rupiah/struk rata → class "rupiah" */
+@utility rupiah {
+    font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+    html {
+        background-color: var(--color-surface);
+        color: var(--color-on-surface);
+        font-family: var(--font-sans);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}

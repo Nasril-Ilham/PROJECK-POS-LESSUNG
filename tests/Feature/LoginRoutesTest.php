@@ -1,0 +1,32 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class LoginRoutesTest extends TestCase
+{
+    public function test_login_shortcut_redirects_to_the_cashier_login(): void
+    {
+        $this->get(route('login'))
+            ->assertRedirect(route('login.kasir'));
+    }
+
+    public function test_cashier_login_page_renders_with_role_switching(): void
+    {
+        $this->get(route('login.kasir'))
+            ->assertOk()
+            ->assertSee('Masuk ke Sistem')
+            ->assertSee('Masuk sebagai Kasir')
+            ->assertSee(route('login.admin'));
+    }
+
+    public function test_admin_login_page_renders_with_role_switching(): void
+    {
+        $this->get(route('login.admin'))
+            ->assertOk()
+            ->assertSee('Masuk ke Sistem')
+            ->assertSee('Masuk sebagai Admin')
+            ->assertSee(route('login.kasir'));
+    }
+}
