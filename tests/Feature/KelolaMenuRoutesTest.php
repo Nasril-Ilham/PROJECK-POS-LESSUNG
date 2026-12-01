@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Menu;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,7 +27,8 @@ class KelolaMenuRoutesTest extends TestCase
             'status_tersedia' => false,
         ]);
 
-        $this->get(route('menu.manage'))
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('menu.manage'))
             ->assertOk()
             ->assertSee('Kelola Data Menu')
             ->assertSee('Kopi Susu')

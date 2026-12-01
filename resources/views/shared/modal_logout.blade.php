@@ -12,14 +12,15 @@
         </p>
     </div>
 
-    <div class="mt-gutter-md grid grid-cols-2 gap-gutter-sm">
+    <form method="POST" action="{{ $logoutUrl }}" class="mt-gutter-md grid grid-cols-2 gap-gutter-sm">
+        @csrf
         <button type="button" data-close-logout
             class="inline-flex min-h-10 items-center justify-center rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm type-label-md text-on-surface transition-state hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             Tidak
         </button>
-        <a href="{{ $logoutUrl }}"
+        <button type="submit"
             class="inline-flex min-h-10 items-center justify-center rounded-md bg-error px-gutter-md py-gutter-sm type-label-md text-on-error transition-state hover:bg-error/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error">
             Iya
-        </a>
-    </div>
+        </button>
+    </form>
 </dialog>

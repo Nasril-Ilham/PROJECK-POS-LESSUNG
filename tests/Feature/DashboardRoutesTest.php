@@ -13,7 +13,7 @@ class DashboardRoutesTest extends TestCase
 
     public function test_homepage_shows_today_payment_totals_and_excludes_older_orders(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $today = now('Asia/Jakarta');
         $orders = [
             [
@@ -51,7 +51,8 @@ class DashboardRoutesTest extends TestCase
             $order->save();
         }
 
-        $this->get(route('dashboard'))
+        $this->actingAs($user)
+            ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Ringkasan Transaksi')
             ->assertSee('Rp 200.000')
@@ -65,7 +66,8 @@ class DashboardRoutesTest extends TestCase
 
     public function test_homepage_shows_an_empty_state_when_there_are_no_transactions_today(): void
     {
-        $this->get(route('dashboard'))
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Rp 0')
             ->assertSee('Belum ada transaksi hari ini.');

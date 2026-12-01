@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Menu &amp; Kasir — LessungCoffee POS</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -130,21 +131,30 @@
                     </button>
                 </div>
 
-                <div class="mt-gutter-sm flex items-center justify-between gap-gutter-xs">
+                <div data-cash-details hidden class="mt-gutter-sm">
+                    <label class="flex flex-col gap-gutter-xs type-label-md">
+                        Uang diterima
+                        <input type="text" data-cash-received inputmode="decimal" autocomplete="off" placeholder="Contoh: 50000 atau 50.000"
+                            class="h-10 w-full rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm type-body-md outline-none transition-state placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/15">
+                    </label>
+                    <p data-change-amount hidden role="status" class="mt-gutter-xs type-label-md text-on-surface-variant"></p>
+                </div>
+
+                <div class="mt-gutter-sm flex flex-col gap-gutter-xs">
                     <span class="type-label-lg">Status Pesanan</span>
-                    <div role="group" aria-label="Status pesanan" class="flex rounded-full border border-outline-variant bg-surface-container-lowest p-0.5">
+                    <div role="group" aria-label="Status pesanan" class="grid w-full grid-cols-2 gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-lowest p-0.5">
                         <button type="button" data-order-status="Diproses" aria-pressed="true"
-                            class="rounded-full bg-primary px-gutter-sm py-gutter-xs type-label-lg text-on-primary transition-state aria-pressed:bg-primary aria-pressed:text-on-primary">
+                            class="min-w-0 rounded-full px-gutter-sm py-gutter-xs type-label-lg transition-state aria-pressed:bg-primary aria-pressed:text-on-primary">
                             Diproses
                         </button>
                         <button type="button" data-order-status="Selesai" aria-pressed="false"
-                            class="rounded-full px-gutter-sm py-gutter-xs type-label-lg transition-state aria-pressed:bg-primary aria-pressed:text-on-primary">
+                            class="min-w-0 rounded-full px-gutter-sm py-gutter-xs type-label-lg transition-state aria-pressed:bg-primary aria-pressed:text-on-primary">
                             Selesai
                         </button>
                     </div>
                 </div>
 
-                <button type="button" data-process-order class="mt-gutter-sm inline-flex min-h-10 w-full items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-sm py-gutter-sm type-label-lg text-on-primary transition-state hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <button type="button" data-process-order data-order-url="{{ route('orders.store') }}" class="mt-gutter-sm inline-flex min-h-10 w-full items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-sm py-gutter-sm type-label-lg text-on-primary transition-state hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                     Proses Pesanan (QRIS)
                 </button>
                 <p data-cart-notice role="status" aria-live="polite" class="mt-gutter-xs min-h-5 type-body-md text-on-surface-variant"></p>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\InsufficientPaymentException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -16,12 +17,15 @@ use InvalidArgumentException;
 class Order extends Model
 {
     public const BAYAR_CASH = 'Cash';
+
     public const BAYAR_QRIS = 'QRIS';
 
     public const STATUS_DIPROSES = 'Diproses';
+
     public const STATUS_SELESAI = 'Selesai';
 
     protected $table = 'orders';
+
     protected $primaryKey = 'id_order';
 
     protected $attributes = [
@@ -110,7 +114,7 @@ class Order extends Model
     {
         if ($this->metode_bayar === self::BAYAR_CASH) {
             if ($uangBayar === null || $uangBayar < $this->total_bayar) {
-                throw new InvalidArgumentException('Uang bayar kurang dari total bayar.');
+                throw new InsufficientPaymentException('Uang bayar kurang dari total bayar.');
             }
             $this->uang_bayar = $uangBayar;
         } else {
@@ -150,6 +154,7 @@ class Order extends Model
         string $metodeBayar,
         ?int $uangBayar = null,
         ?string $namaPelanggan = null,
+        string $statusOrder = self::STATUS_DIPROSES,
     ): self {
         if (empty($items)) {
             throw new InvalidArgumentException('Order minimal berisi 1 item.');
@@ -159,7 +164,11 @@ class Order extends Model
             throw new InvalidArgumentException('Metode bayar harus Cash atau QRIS.');
         }
 
-        return DB::transaction(function () use ($kasir, $items, $metodeBayar, $uangBayar, $namaPelanggan) {
+        if (! in_array($statusOrder, [self::STATUS_DIPROSES, self::STATUS_SELESAI], true)) {
+            throw new InvalidArgumentException('Status order tidak valid.');
+        }
+
+        return DB::transaction(function () use ($kasir, $items, $metodeBayar, $uangBayar, $namaPelanggan, $statusOrder) {
             $order = self::create([
                 'id_user' => $kasir->id_user,
                 'nama_pelanggan' => $namaPelanggan,
@@ -168,6 +177,7 @@ class Order extends Model
 
             $menus = Menu::tersedia()
                 ->whereIn('id_menu', array_keys($items))
+                ->lockForUpdate()
                 ->get()
                 ->keyBy('id_menu');
 
@@ -178,6 +188,7 @@ class Order extends Model
                 $order->orderItems()->save(OrderItem::dariMenu($menu, (int) $qty));
             }
 
+            $order->status_order = $statusOrder;
             $order->hitungTotal()->prosesPembayaran($uangBayar)->save();
 
             return $order->load('orderItems.menu', 'user');

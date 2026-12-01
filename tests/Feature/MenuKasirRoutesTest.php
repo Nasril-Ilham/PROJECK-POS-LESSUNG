@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Menu;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,12 +27,18 @@ class MenuKasirRoutesTest extends TestCase
             'status_tersedia' => false,
         ]);
 
-        $this->get(route('menu.index'))
+        $this->actingAs(User::factory()->create())
+            ->get(route('menu.index'))
             ->assertOk()
             ->assertSee('Menu & Kasir')
             ->assertSee('Es Kopi Aren')
             ->assertSee('Rp 22.000')
+            ->assertSee(route('orders.store'), false)
+            ->assertSee('type="text" data-cash-received', false)
             ->assertSee('aria-current="page"', false)
+            ->assertSee(route('menu.index'), false)
+            ->assertDontSee(route('dashboard'), false)
+            ->assertDontSee(route('menu.manage'), false)
             ->assertDontSee('Menu Tidak Tersedia');
     }
 }

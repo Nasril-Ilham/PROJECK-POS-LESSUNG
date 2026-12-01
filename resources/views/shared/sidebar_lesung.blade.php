@@ -1,15 +1,22 @@
 @php
-    $navigationItems = $navigationItems ?? [
-        ['key' => 'home', 'label' => 'Home Page', 'href' => route('dashboard'), 'icon' => 'home'],
-        ['key' => 'menu-kasir', 'label' => 'Menu & Kasir', 'href' => route('menu.index'), 'icon' => 'utensils'],
-        ['key' => 'kelola-menu', 'label' => 'Kelola Menu', 'href' => route('menu.manage'), 'icon' => 'menu'],
-        ['key' => 'riwayat', 'label' => 'Riwayat', 'href' => route('riwayat.index'), 'icon' => 'history'],
-    ];
+    $authenticatedUser = auth()->user();
+    $isAdmin = $authenticatedUser?->isAdmin() ?? false;
+    if (! isset($navigationItems)) {
+        $navigationItems = [];
+        if ($isAdmin) {
+            $navigationItems[] = ['key' => 'home', 'label' => 'Home Page', 'href' => route('dashboard'), 'icon' => 'home'];
+        }
+        $navigationItems[] = ['key' => 'menu-kasir', 'label' => 'Menu & Kasir', 'href' => route('menu.index'), 'icon' => 'utensils'];
+        if ($isAdmin) {
+            $navigationItems[] = ['key' => 'kelola-menu', 'label' => 'Kelola Menu', 'href' => route('menu.manage'), 'icon' => 'menu'];
+        }
+        $navigationItems[] = ['key' => 'riwayat', 'label' => 'Riwayat', 'href' => route('riwayat.index'), 'icon' => 'history'];
+    }
     $activeMenu = $activeMenu ?? 'home';
-    $brandUrl = $brandUrl ?? route('dashboard');
-    $userName = $userName ?? 'Raka Pratama';
-    $userRole = $userRole ?? 'Admin & Kasir';
-    $logoutUrl = $logoutUrl ?? '#';
+    $brandUrl = $brandUrl ?? ($isAdmin ? route('dashboard') : route('menu.index'));
+    $userName = $userName ?? $authenticatedUser?->nama ?? 'Raka Pratama';
+    $userRole = $userRole ?? $authenticatedUser?->role ?? 'Admin & Kasir';
+    $logoutUrl = $logoutUrl ?? route('logout');
 @endphp
 
 <aside class="flex h-screen min-h-screen w-[206px] shrink-0 flex-col bg-surface-container-low px-gutter-md py-gutter-lg text-on-surface">
@@ -70,12 +77,12 @@
             </span>
         </div>
 
-        <a href="{{ $logoutUrl }}" data-logout-open class="mt-gutter-sm inline-flex min-h-10 w-full items-center gap-gutter-sm rounded-md px-gutter-sm type-label-md text-on-surface-variant transition-state hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <button type="button" data-logout-open class="mt-gutter-sm inline-flex min-h-10 w-full items-center gap-gutter-sm border-0 bg-transparent px-gutter-sm text-left type-label-md text-on-surface-variant transition-state hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0 fill-none stroke-current" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 5h6v14h-6m-2-4 3-3-3-3m3 3H4" />
             </svg>
             <span>Log Out</span>
-        </a>
+        </button>
     </div>
 </aside>
 

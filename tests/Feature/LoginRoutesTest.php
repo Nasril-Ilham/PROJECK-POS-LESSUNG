@@ -24,6 +24,7 @@ class LoginRoutesTest extends TestCase
             ->assertOk()
             ->assertSee('Masuk ke Sistem')
             ->assertSee('Masuk sebagai Kasir')
+            ->assertSee('action="'.route('login.kasir.store').'"', false)
             ->assertSee(route('login.admin'));
     }
 
@@ -33,6 +34,7 @@ class LoginRoutesTest extends TestCase
             ->assertOk()
             ->assertSee('Masuk ke Sistem')
             ->assertSee('Masuk sebagai Admin')
+            ->assertSee('action="'.route('login.admin.store').'"', false)
             ->assertSee(route('login.kasir'));
     }
 }

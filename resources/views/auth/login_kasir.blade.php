@@ -46,16 +46,20 @@
                     </nav>
                 </div>
 
-                <div class="mt-gutter-md space-y-gutter-sm">
+                <form method="POST" action="{{ route('login.kasir.store') }}" class="mt-gutter-md space-y-gutter-sm">
+                    @csrf
                     <div>
                         <label for="username" class="mb-gutter-xs block type-label-md">Username / Email</label>
                         <div class="relative">
                             <svg aria-hidden="true" viewBox="0 0 24 24" class="pointer-events-none absolute left-gutter-sm top-1/2 size-4 -translate-y-1/2 fill-none stroke-on-surface-variant" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 7a7 7 0 0 1 14 0H5Z" />
                             </svg>
-                            <input id="username" name="username_or_email" type="text" value="kasir" autocomplete="username" required
+                            <input id="username" name="username_or_email" type="text" value="{{ old('username_or_email', 'kasir') }}" autocomplete="username" required
                                 class="h-10 w-full rounded-md border border-outline-variant bg-surface-container-lowest pl-10 pr-gutter-md type-body-md outline-none transition-state focus:border-primary focus:ring-2 focus:ring-primary/15">
                         </div>
+                        @error('username_or_email')
+                            <p role="alert" class="mt-gutter-xs type-label-md text-error">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
@@ -75,15 +79,18 @@
                                 </svg>
                             </button>
                         </div>
+                        @error('password')
+                            <p role="alert" class="mt-gutter-xs type-label-md text-error">{{ $message }}</p>
+                        @enderror
                     </div>
-                </div>
 
-                <button type="button" class="mt-gutter-md inline-flex min-h-9 w-full items-center justify-center gap-gutter-sm rounded-md bg-primary px-gutter-md py-gutter-sm type-label-md text-on-primary transition-state hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.99]">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 5h6v14h-6m-2-4 3-3-3-3m3 3H4" />
-                    </svg>
-                    Masuk sebagai Kasir
-                </button>
+                    <button type="submit" class="inline-flex min-h-9 w-full items-center justify-center gap-gutter-sm rounded-md bg-primary px-gutter-md py-gutter-sm type-label-md text-on-primary transition-state hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.99]">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 5h6v14h-6m-2-4 3-3-3-3m3 3H4" />
+                        </svg>
+                        Masuk sebagai Kasir
+                    </button>
+                </form>
             </section>
         </main>
 

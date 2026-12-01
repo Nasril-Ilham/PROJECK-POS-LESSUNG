@@ -56,12 +56,55 @@ if (menuCatalog instanceof HTMLElement && cartPanel instanceof HTMLElement) {
     const clearCartButton = cartPanel.querySelector('[data-cart-clear]');
     const processOrderButton = cartPanel.querySelector('[data-process-order]');
     const cartNotice = cartPanel.querySelector('[data-cart-notice]');
+    const customerNameInput = cartPanel.querySelector('[data-customer-name]');
+    const cashPaymentDetails = cartPanel.querySelector('[data-cash-details]');
+    const cashReceivedInput = cartPanel.querySelector('[data-cash-received]');
+    const changeAmountOutput = cartPanel.querySelector('[data-change-amount]');
     const cart = new Map();
     let activeCategory = '*';
     let paymentMethod = 'QRIS';
     let orderStatus = 'Diproses';
 
     const formatRupiah = (amount) => `Rp ${amount.toLocaleString('id-ID')}`;
+
+    const parseCashAmount = (value) => {
+        const normalizedValue = value.trim();
+        const isPlainInteger = /^\d+$/.test(normalizedValue);
+        const isGroupedInteger = /^\d{1,3}(?:\.\d{3})+$/.test(normalizedValue);
+
+        if (!isPlainInteger && !isGroupedInteger) {
+            return null;
+        }
+
+        const amount = Number(normalizedValue.replace(/\./g, ''));
+
+        return Number.isSafeInteger(amount) ? amount : null;
+    };
+
+    const updateCashPaymentDetails = (subtotal) => {
+        const isCashPayment = paymentMethod === 'Cash';
+
+        if (cashPaymentDetails instanceof HTMLElement) {
+            cashPaymentDetails.hidden = !isCashPayment;
+        }
+
+        if (!(cashReceivedInput instanceof HTMLInputElement)
+            || !(changeAmountOutput instanceof HTMLElement)) {
+            return;
+        }
+
+        const amountReceived = parseCashAmount(cashReceivedInput.value);
+        const hasValidAmount = amountReceived !== null;
+
+        changeAmountOutput.hidden = !isCashPayment || !hasValidAmount;
+
+        if (hasValidAmount) {
+            const difference = amountReceived - subtotal;
+            changeAmountOutput.textContent = difference >= 0
+                ? `Kembalian: ${formatRupiah(difference)}`
+                : `Kurang: ${formatRupiah(Math.abs(difference))}`;
+        }
+    };
 
     const updateCatalog = () => {
         const searchTerm = searchInput instanceof HTMLInputElement
@@ -145,6 +188,7 @@ if (menuCatalog instanceof HTMLElement && cartPanel instanceof HTMLElement) {
         totalOutput.textContent = formatRupiah(subtotal);
         clearCartButton.disabled = cart.size === 0;
         processOrderButton.textContent = `Proses Pesanan (${paymentMethod})`;
+        updateCashPaymentDetails(subtotal);
     };
 
     searchInput?.addEventListener('input', updateCatalog);
@@ -232,6 +276,13 @@ if (menuCatalog instanceof HTMLElement && cartPanel instanceof HTMLElement) {
         });
     });
 
+    cashReceivedInput?.addEventListener('input', () => {
+        if (cartNotice instanceof HTMLElement) {
+            cartNotice.textContent = '';
+        }
+        updateCart();
+    });
+
     cartPanel.querySelectorAll('[data-order-status]').forEach((button) => {
         button.addEventListener('click', () => {
             orderStatus = button.getAttribute('data-order-status') || 'Diproses';
@@ -241,11 +292,114 @@ if (menuCatalog instanceof HTMLElement && cartPanel instanceof HTMLElement) {
         });
     });
 
-    processOrderButton?.addEventListener('click', () => {
+    processOrderButton?.addEventListener('click', async () => {
         if (cartNotice instanceof HTMLElement) {
-            cartNotice.textContent = cart.size === 0
-                ? 'Tambahkan menu ke keranjang terlebih dahulu.'
-                : `Pratinjau ${orderStatus.toLocaleLowerCase('id-ID')} via ${paymentMethod}; transaksi belum disimpan.`;
+            if (cart.size === 0) {
+                cartNotice.textContent = 'Tambahkan menu ke keranjang terlebih dahulu.';
+                return;
+            }
+
+            const subtotal = [...cart.values()].reduce(
+                (total, item) => total + item.price * item.quantity,
+                0,
+            );
+            const amountReceived = cashReceivedInput instanceof HTMLInputElement
+                ? parseCashAmount(cashReceivedInput.value)
+                : null;
+
+            if (paymentMethod === 'Cash') {
+                if (cashReceivedInput instanceof HTMLInputElement && cashReceivedInput.value.trim() === '') {
+                    cartNotice.textContent = 'Masukkan jumlah uang yang diterima.';
+                    cashReceivedInput?.focus();
+                    return;
+                }
+
+                if (amountReceived === null) {
+                    cartNotice.textContent = 'Masukkan jumlah uang dengan format 50000 atau 50.000.';
+                    cashReceivedInput?.focus();
+                    return;
+                }
+
+                if (amountReceived < subtotal) {
+                    cartNotice.textContent = `Uang kurang: ${formatRupiah(subtotal - amountReceived)}.`;
+                    cashReceivedInput?.focus();
+                    return;
+                }
+            }
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+            const orderUrl = processOrderButton instanceof HTMLButtonElement
+                ? processOrderButton.dataset.orderUrl
+                : null;
+
+            if (!csrfToken || !orderUrl) {
+                cartNotice.textContent = 'Form pesanan tidak siap. Muat ulang halaman dan coba lagi.';
+                return;
+            }
+
+            processOrderButton.disabled = true;
+
+            try {
+                const response = await fetch(orderUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({
+                        customer_name: customerNameInput instanceof HTMLInputElement
+                            ? customerNameInput.value.trim() || null
+                            : null,
+                        payment_method: paymentMethod,
+                        order_status: orderStatus,
+                        cash_received: paymentMethod === 'Cash' ? amountReceived : null,
+                        items: [...cart.entries()].map(([id, item]) => ({
+                            id_menu: Number(id),
+                            quantity: item.quantity,
+                        })),
+                    }),
+                });
+                const result = await response.json();
+
+                if (!response.ok) {
+                    const validationMessages = Object.values(result.errors ?? {}).flat();
+                    cartNotice.textContent = validationMessages[0]
+                        ?? result.message
+                        ?? 'Pesanan tidak dapat disimpan.';
+                    return;
+                }
+
+                if (typeof result.order?.kode_order !== 'string') {
+                    cartNotice.textContent = 'Respons penyimpanan pesanan tidak valid. Periksa riwayat sebelum mencoba kembali.';
+                    return;
+                }
+
+                cart.clear();
+                if (customerNameInput instanceof HTMLInputElement) {
+                    customerNameInput.value = '';
+                }
+                if (cashReceivedInput instanceof HTMLInputElement) {
+                    cashReceivedInput.value = '';
+                }
+                orderStatus = 'Diproses';
+                cartPanel.querySelectorAll('[data-order-status]').forEach((choice) => {
+                    choice.setAttribute(
+                        'aria-pressed',
+                        String(choice.getAttribute('data-order-status') === orderStatus),
+                    );
+                });
+                updateCart();
+                const changeMessage = paymentMethod === 'Cash'
+                    ? ` Kembalian: ${formatRupiah(result.order.kembalian)}.`
+                    : '';
+                cartNotice.textContent = `Pesanan ${result.order.kode_order} berhasil disimpan.${changeMessage}`;
+            } catch {
+                cartNotice.textContent = 'Tidak dapat memastikan pesanan tersimpan. Periksa koneksi dan riwayat sebelum mencoba kembali.';
+            } finally {
+                processOrderButton.disabled = false;
+            }
         }
     });
 
