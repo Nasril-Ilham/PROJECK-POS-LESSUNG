@@ -161,5 +161,18 @@
             </div>
         </aside>
     </div>
+
+    <dialog data-receipt-dialog aria-label="Struk pesanan"
+        class="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-sm">
+        <div data-receipt-content></div>
+        <div data-receipt-actions class="mt-gutter-md flex justify-end gap-gutter-sm border-t border-outline-variant pt-gutter-md">
+            <button type="button" data-close-receipt class="rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm type-label-lg transition-state hover:bg-surface-container-high">
+                Tutup
+            </button>
+            <button type="button" data-print-receipt class="rounded-md bg-primary px-gutter-md py-gutter-sm type-label-lg text-on-primary transition-state hover:bg-primary-container">
+                Cetak Struk
+            </button>
+        </div>
+    </dialog>
 </body>
 </html>

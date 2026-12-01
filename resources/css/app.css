@@ -307,7 +307,13 @@
 
     @media print {
         body.printing-receipt {
+            width: 100% !important;
+            min-height: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            overflow: visible !important;
             background: #ffffff !important;
+            color: #000000 !important;
         }
 
         body.printing-receipt > :not([data-receipt-dialog]) {
@@ -315,15 +321,82 @@
         }
 
         body.printing-receipt > [data-receipt-dialog][open] {
-            position: static;
-            display: block;
-            width: 100%;
-            max-width: none;
-            max-height: none;
-            margin: 0;
-            overflow: visible;
-            border: 0;
-            box-shadow: none;
+            position: static !important;
+            display: block !important;
+            width: 100% !important;
+            max-width: none !important;
+            max-height: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            box-shadow: none !important;
+        }
+
+        body.printing-receipt [data-receipt-content] > article {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 6mm !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            box-shadow: none !important;
+        }
+
+        body.printing-receipt [data-receipt-content] * {
+            color: #000000 !important;
+            font-family: "Courier New", ui-monospace, monospace !important;
+            font-size: 11pt !important;
+            font-weight: 400 !important;
+            letter-spacing: 0 !important;
+            line-height: 1.4 !important;
+        }
+
+        body.printing-receipt [data-receipt-content] article > * {
+            border-color: #000000 !important;
+        }
+
+        body.printing-receipt [data-receipt-content] article > header {
+            padding-bottom: 3mm !important;
+            border-bottom-style: dashed !important;
+        }
+
+        body.printing-receipt [data-receipt-content] article > dl {
+            padding-top: 3mm !important;
+            padding-bottom: 3mm !important;
+            border-bottom-style: dashed !important;
+        }
+
+        body.printing-receipt [data-receipt-content] article > div {
+            padding-top: 3mm !important;
+            padding-bottom: 3mm !important;
+        }
+
+        body.printing-receipt [data-receipt-content] article > header p:first-child {
+            font-size: 16pt !important;
+            font-weight: 700 !important;
+        }
+
+        body.printing-receipt [data-receipt-content] article > dl div {
+            align-items: flex-start;
+        }
+
+        body.printing-receipt [data-receipt-content] article dd {
+            max-width: 60%;
+            overflow-wrap: anywhere;
+            text-align: right;
+        }
+
+        body.printing-receipt [data-receipt-content] article > .pt-gutter-md {
+            border-top: 1px dashed #000000 !important;
+            padding-top: 3mm !important;
+            font-weight: 700 !important;
         }
 
         body.printing-receipt [data-receipt-actions] {

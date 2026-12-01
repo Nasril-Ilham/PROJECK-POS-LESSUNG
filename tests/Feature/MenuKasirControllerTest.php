@@ -35,12 +35,17 @@ class MenuKasirControllerTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('message', 'Pesanan berhasil disimpan.')
+            ->assertJsonPath('order.nama_pelanggan', 'Sinta Dewi')
             ->assertJsonPath('order.subtotal', 50_000)
             ->assertJsonPath('order.total_bayar', 50_000)
             ->assertJsonPath('order.uang_bayar', 50_000)
             ->assertJsonPath('order.kembalian', 0)
             ->assertJsonPath('order.metode_bayar', Order::BAYAR_QRIS)
-            ->assertJsonPath('order.status_order', Order::STATUS_DIPROSES);
+            ->assertJsonPath('order.status_order', Order::STATUS_DIPROSES)
+            ->assertJsonPath('order.items.0.nama_menu', 'Es Kopi Aren')
+            ->assertJsonPath('order.items.0.qty', 2)
+            ->assertJsonPath('order.items.0.harga_satuan', 25_000)
+            ->assertJsonPath('order.items.0.subtotal_item', 50_000);
 
         $this->assertDatabaseHas('orders', [
             'id_user' => $cashier->id_user,

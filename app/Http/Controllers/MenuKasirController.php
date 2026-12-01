@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\InsufficientPaymentException;
 use App\Models\Menu;
 use App\Models\Order;
+use App\Models\OrderItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -86,12 +87,20 @@ class MenuKasirController extends Controller
             'message' => 'Pesanan berhasil disimpan.',
             'order' => [
                 'kode_order' => $order->kode_order,
+                'nama_pelanggan' => $order->nama_pelanggan,
+                'waktu_order' => $order->waktu_order->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i'),
                 'subtotal' => $order->subtotal,
                 'total_bayar' => $order->total_bayar,
                 'uang_bayar' => $order->uang_bayar,
                 'kembalian' => $order->kembalian,
                 'metode_bayar' => $order->metode_bayar,
                 'status_order' => $order->status_order,
+                'items' => $order->orderItems->map(fn (OrderItem $item): array => [
+                    'nama_menu' => $item->menu->nama_menu,
+                    'qty' => $item->qty,
+                    'harga_satuan' => $item->harga_satuan,
+                    'subtotal_item' => $item->subtotal_item,
+                ])->values(),
             ],
         ], 201);
     }

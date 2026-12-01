@@ -41,6 +41,34 @@ if (logoutDialog instanceof HTMLDialogElement) {
     });
 }
 
+const receiptDialog = document.querySelector('[data-receipt-dialog]');
+const receiptContent = receiptDialog?.querySelector('[data-receipt-content]');
+const printReceiptButton = receiptDialog?.querySelector('[data-print-receipt]');
+
+if (receiptDialog instanceof HTMLDialogElement) {
+    receiptDialog.querySelectorAll('[data-close-receipt]').forEach((button) => {
+        button.addEventListener('click', () => {
+            receiptDialog.close();
+        });
+    });
+
+    receiptDialog.addEventListener('click', (event) => {
+        if (event.target === receiptDialog) {
+            receiptDialog.close();
+        }
+    });
+
+    printReceiptButton?.addEventListener('click', () => {
+        const clearPrintMode = () => {
+            document.body.classList.remove('printing-receipt');
+        };
+
+        document.body.classList.add('printing-receipt');
+        window.addEventListener('afterprint', clearPrintMode, { once: true });
+        window.print();
+    });
+}
+
 const menuCatalog = document.querySelector('[data-menu-catalog]');
 const cartPanel = document.querySelector('[data-pos-cart]');
 
@@ -66,6 +94,82 @@ if (menuCatalog instanceof HTMLElement && cartPanel instanceof HTMLElement) {
     let orderStatus = 'Diproses';
 
     const formatRupiah = (amount) => `Rp ${amount.toLocaleString('id-ID')}`;
+
+    const createReceiptRow = (label, value) => {
+        const row = document.createElement('div');
+        row.className = 'flex justify-between gap-gutter-sm';
+
+        const term = document.createElement('dt');
+        term.textContent = label;
+
+        const description = document.createElement('dd');
+        description.className = 'text-right';
+        description.textContent = value;
+
+        row.append(term, description);
+
+        return row;
+    };
+
+    const createOrderReceipt = (order) => {
+        const receipt = document.createElement('article');
+        receipt.className = 'mx-auto max-w-lg bg-white p-gutter-lg text-on-surface';
+
+        const header = document.createElement('header');
+        header.className = 'border-b border-outline-variant pb-gutter-md text-center';
+
+        const brand = document.createElement('p');
+        brand.className = 'type-title-md';
+        brand.textContent = 'LessungCoffee';
+
+        const title = document.createElement('p');
+        title.className = 'mt-gutter-xs type-label-md';
+        title.textContent = 'Struk Pesanan';
+        header.append(brand, title);
+
+        const details = document.createElement('dl');
+        details.className = 'space-y-gutter-xs border-b border-outline-variant py-gutter-md type-label-md';
+        details.append(
+            createReceiptRow('Kode', order.kode_order),
+            createReceiptRow('Pelanggan', order.nama_pelanggan || 'Pelanggan Umum'),
+            createReceiptRow('Waktu', `${order.waktu_order} WIB`),
+            createReceiptRow('Pembayaran', order.metode_bayar),
+            createReceiptRow('Status', order.status_order),
+        );
+
+        const items = document.createElement('div');
+        items.className = 'space-y-gutter-xs border-b border-dashed border-outline-variant py-gutter-md';
+        order.items.forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'flex justify-between gap-gutter-sm type-body-md';
+
+            const name = document.createElement('span');
+            name.textContent = `${item.qty}x ${item.nama_menu}`;
+
+            const subtotal = document.createElement('span');
+            subtotal.textContent = formatRupiah(item.subtotal_item);
+            row.append(name, subtotal);
+            items.append(row);
+        });
+
+        const totals = document.createElement('dl');
+        totals.className = 'space-y-gutter-xs pt-gutter-md type-label-md';
+        totals.append(
+            createReceiptRow('Subtotal', formatRupiah(order.subtotal)),
+            createReceiptRow('Total', formatRupiah(order.total_bayar)),
+        );
+
+        if (order.metode_bayar === 'Cash') {
+            totals.append(
+                createReceiptRow('Uang diterima', formatRupiah(order.uang_bayar)),
+                createReceiptRow('Kembalian', formatRupiah(order.kembalian)),
+            );
+        }
+
+        receipt.append(header, details, items, totals);
+
+        return receipt;
+    };
 
     const parseCashAmount = (value) => {
         const normalizedValue = value.trim();
@@ -371,7 +475,8 @@ if (menuCatalog instanceof HTMLElement && cartPanel instanceof HTMLElement) {
                     return;
                 }
 
-                if (typeof result.order?.kode_order !== 'string') {
+                if (typeof result.order?.kode_order !== 'string'
+                    || !Array.isArray(result.order.items)) {
                     cartNotice.textContent = 'Respons penyimpanan pesanan tidak valid. Periksa riwayat sebelum mencoba kembali.';
                     return;
                 }
@@ -395,6 +500,12 @@ if (menuCatalog instanceof HTMLElement && cartPanel instanceof HTMLElement) {
                     ? ` Kembalian: ${formatRupiah(result.order.kembalian)}.`
                     : '';
                 cartNotice.textContent = `Pesanan ${result.order.kode_order} berhasil disimpan.${changeMessage}`;
+
+                if (receiptDialog instanceof HTMLDialogElement
+                    && receiptContent instanceof HTMLElement) {
+                    receiptContent.replaceChildren(createOrderReceipt(result.order));
+                    receiptDialog.showModal();
+                }
             } catch {
                 cartNotice.textContent = 'Tidak dapat memastikan pesanan tersimpan. Periksa koneksi dan riwayat sebelum mencoba kembali.';
             } finally {
@@ -593,9 +704,6 @@ if (orderHistory instanceof HTMLElement) {
     const historySearchForm = orderHistory.querySelector('[data-history-search-form]');
     const historySearchInput = historySearchForm?.querySelector('[data-history-search]');
     const historyNotice = orderHistory.querySelector('[data-history-notice]');
-    const receiptDialog = document.querySelector('[data-receipt-dialog]');
-    const receiptContent = receiptDialog?.querySelector('[data-receipt-content]');
-    const printReceiptButton = receiptDialog?.querySelector('[data-print-receipt]');
     let searchTimeout;
     let submittedSearch = historySearchInput instanceof HTMLInputElement
         ? historySearchInput.value.trim()
@@ -649,27 +757,4 @@ if (orderHistory instanceof HTMLElement) {
         }
     });
 
-    receiptDialog?.querySelectorAll('[data-close-receipt]').forEach((button) => {
-        button.addEventListener('click', () => {
-            if (receiptDialog instanceof HTMLDialogElement) {
-                receiptDialog.close();
-            }
-        });
-    });
-
-    receiptDialog?.addEventListener('click', (event) => {
-        if (event.target === receiptDialog && receiptDialog instanceof HTMLDialogElement) {
-            receiptDialog.close();
-        }
-    });
-
-    printReceiptButton?.addEventListener('click', () => {
-        const clearPrintMode = () => {
-            document.body.classList.remove('printing-receipt');
-        };
-
-        document.body.classList.add('printing-receipt');
-        window.addEventListener('afterprint', clearPrintMode, { once: true });
-        window.print();
-    });
 }

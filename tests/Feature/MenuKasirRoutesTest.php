@@ -35,6 +35,8 @@ class MenuKasirRoutesTest extends TestCase
             ->assertSee('Rp 22.000')
             ->assertSee(route('orders.store'), false)
             ->assertSee('type="text" data-cash-received', false)
+            ->assertSee('data-receipt-dialog', false)
+            ->assertSee('data-print-receipt', false)
             ->assertSee('aria-current="page"', false)
             ->assertSee(route('menu.index'), false)
             ->assertDontSee(route('dashboard'), false)
