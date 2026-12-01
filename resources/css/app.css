@@ -304,4 +304,34 @@
             scroll-behavior: auto !important;
         }
     }
+
+    @media print {
+        body.printing-receipt {
+            background: #ffffff !important;
+        }
+
+        body.printing-receipt > :not([data-receipt-dialog]) {
+            display: none !important;
+        }
+
+        body.printing-receipt > [data-receipt-dialog][open] {
+            position: static;
+            display: block;
+            width: 100%;
+            max-width: none;
+            max-height: none;
+            margin: 0;
+            overflow: visible;
+            border: 0;
+            box-shadow: none;
+        }
+
+        body.printing-receipt [data-receipt-actions] {
+            display: none !important;
+        }
+
+        body.printing-receipt > [data-receipt-dialog]::backdrop {
+            display: none;
+        }
+    }
 }

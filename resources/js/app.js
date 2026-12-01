@@ -17,3 +17,505 @@ document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
         );
     });
 });
+
+const logoutDialog = document.querySelector('[data-logout-dialog]');
+
+if (logoutDialog instanceof HTMLDialogElement) {
+    document.querySelectorAll('[data-logout-open]').forEach((trigger) => {
+        trigger.addEventListener('click', (event) => {
+            event.preventDefault();
+            logoutDialog.showModal();
+        });
+    });
+
+    logoutDialog.querySelectorAll('[data-close-logout]').forEach((button) => {
+        button.addEventListener('click', () => {
+            logoutDialog.close();
+        });
+    });
+
+    logoutDialog.addEventListener('click', (event) => {
+        if (event.target === logoutDialog) {
+            logoutDialog.close();
+        }
+    });
+}
+
+const menuCatalog = document.querySelector('[data-menu-catalog]');
+const cartPanel = document.querySelector('[data-pos-cart]');
+
+if (menuCatalog instanceof HTMLElement && cartPanel instanceof HTMLElement) {
+    const searchInput = document.querySelector('[data-menu-search]');
+    const categoryFilters = [...document.querySelectorAll('[data-category-filter]')];
+    const productCards = [...menuCatalog.querySelectorAll('[data-menu-card]')];
+    const noResults = document.querySelector('[data-menu-no-results]');
+    const cartEmpty = cartPanel.querySelector('[data-cart-empty]');
+    const cartList = cartPanel.querySelector('[data-cart-list]');
+    const subtotalOutput = cartPanel.querySelector('[data-cart-subtotal]');
+    const totalOutput = cartPanel.querySelector('[data-cart-total]');
+    const clearCartButton = cartPanel.querySelector('[data-cart-clear]');
+    const processOrderButton = cartPanel.querySelector('[data-process-order]');
+    const cartNotice = cartPanel.querySelector('[data-cart-notice]');
+    const cart = new Map();
+    let activeCategory = '*';
+    let paymentMethod = 'QRIS';
+    let orderStatus = 'Diproses';
+
+    const formatRupiah = (amount) => `Rp ${amount.toLocaleString('id-ID')}`;
+
+    const updateCatalog = () => {
+        const searchTerm = searchInput instanceof HTMLInputElement
+            ? searchInput.value.trim().toLocaleLowerCase('id-ID')
+            : '';
+        let visibleCount = 0;
+
+        productCards.forEach((card) => {
+            const matchesCategory = activeCategory === '*' || card.dataset.menuCategory === activeCategory;
+            const matchesSearch = (card.dataset.menuName || '').toLocaleLowerCase('id-ID').includes(searchTerm);
+            const isVisible = matchesCategory && matchesSearch;
+
+            card.hidden = !isVisible;
+            visibleCount += Number(isVisible);
+        });
+
+        if (noResults instanceof HTMLElement) {
+            noResults.hidden = visibleCount > 0 || productCards.length === 0;
+        }
+    };
+
+    const updateCart = () => {
+        if (!(cartList instanceof HTMLElement)
+            || !(cartEmpty instanceof HTMLElement)
+            || !(subtotalOutput instanceof HTMLElement)
+            || !(totalOutput instanceof HTMLElement)
+            || !(clearCartButton instanceof HTMLButtonElement)
+            || !(processOrderButton instanceof HTMLButtonElement)) {
+            return;
+        }
+
+        cartList.replaceChildren();
+        cartEmpty.hidden = cart.size > 0;
+
+        cart.forEach((item, id) => {
+            const row = document.createElement('div');
+            row.className = 'flex flex-col gap-gutter-xs py-gutter-sm';
+
+            const heading = document.createElement('div');
+            heading.className = 'flex items-start justify-between gap-gutter-xs';
+
+            const name = document.createElement('span');
+            name.className = 'min-w-0 type-label-lg';
+            name.textContent = item.name;
+
+            const lineTotal = document.createElement('span');
+            lineTotal.className = 'shrink-0 type-mono-md';
+            lineTotal.textContent = formatRupiah(item.price * item.quantity);
+            heading.append(name, lineTotal);
+
+            const controls = document.createElement('div');
+            controls.className = 'flex items-center gap-gutter-xs';
+
+            const minusButton = document.createElement('button');
+            minusButton.type = 'button';
+            minusButton.dataset.cartQuantityChange = '-1';
+            minusButton.dataset.menuId = id;
+            minusButton.setAttribute('aria-label', `Kurangi ${item.name}`);
+            minusButton.className = 'grid size-7 place-items-center rounded-sm border border-outline-variant bg-surface-container-lowest type-label-lg transition-state hover:bg-surface-container-high';
+            minusButton.textContent = '−';
+
+            const quantity = document.createElement('span');
+            quantity.className = 'min-w-6 text-center type-label-lg';
+            quantity.textContent = String(item.quantity);
+
+            const plusButton = document.createElement('button');
+            plusButton.type = 'button';
+            plusButton.dataset.cartQuantityChange = '1';
+            plusButton.dataset.menuId = id;
+            plusButton.setAttribute('aria-label', `Tambah ${item.name}`);
+            plusButton.className = 'grid size-7 place-items-center rounded-sm border border-outline-variant bg-surface-container-lowest type-label-lg transition-state hover:bg-surface-container-high';
+            plusButton.textContent = '+';
+
+            controls.append(minusButton, quantity, plusButton);
+            row.append(heading, controls);
+            cartList.append(row);
+        });
+
+        const subtotal = [...cart.values()].reduce((total, item) => total + item.price * item.quantity, 0);
+        subtotalOutput.textContent = formatRupiah(subtotal);
+        totalOutput.textContent = formatRupiah(subtotal);
+        clearCartButton.disabled = cart.size === 0;
+        processOrderButton.textContent = `Proses Pesanan (${paymentMethod})`;
+    };
+
+    searchInput?.addEventListener('input', updateCatalog);
+
+    categoryFilters.forEach((button) => {
+        button.addEventListener('click', () => {
+            activeCategory = button.dataset.categoryFilter || '*';
+            categoryFilters.forEach((filter) => {
+                filter.setAttribute('aria-pressed', String(filter === button));
+            });
+            updateCatalog();
+        });
+    });
+
+    menuCatalog.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const addButton = event.target.closest('[data-cart-add]');
+        const product = addButton?.closest('[data-menu-card]');
+
+        if (!(product instanceof HTMLElement)) {
+            return;
+        }
+
+        const id = product.dataset.menuId;
+        const name = product.dataset.menuName;
+        const price = Number(product.dataset.menuPrice);
+
+        if (!id || !name || !Number.isSafeInteger(price) || price < 0) {
+            return;
+        }
+
+        const existingItem = cart.get(id);
+        cart.set(id, {
+            name,
+            price,
+            quantity: existingItem ? existingItem.quantity + 1 : 1,
+        });
+        if (cartNotice instanceof HTMLElement) {
+            cartNotice.textContent = '';
+        }
+        updateCart();
+    });
+
+    cartList?.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const button = event.target.closest('[data-cart-quantity-change]');
+        const id = button?.getAttribute('data-menu-id');
+        const quantityChange = Number(button?.getAttribute('data-cart-quantity-change'));
+        const item = id ? cart.get(id) : null;
+
+        if (!id || !item || !Number.isSafeInteger(quantityChange)) {
+            return;
+        }
+
+        const nextQuantity = item.quantity + quantityChange;
+        if (nextQuantity < 1) {
+            cart.delete(id);
+        } else {
+            cart.set(id, { ...item, quantity: nextQuantity });
+        }
+        updateCart();
+    });
+
+    clearCartButton?.addEventListener('click', () => {
+        cart.clear();
+        if (cartNotice instanceof HTMLElement) {
+            cartNotice.textContent = '';
+        }
+        updateCart();
+    });
+
+    cartPanel.querySelectorAll('[data-payment-choice]').forEach((button) => {
+        button.addEventListener('click', () => {
+            paymentMethod = button.getAttribute('data-payment-choice') || 'QRIS';
+            cartPanel.querySelectorAll('[data-payment-choice]').forEach((choice) => {
+                choice.setAttribute('aria-pressed', String(choice === button));
+            });
+            updateCart();
+        });
+    });
+
+    cartPanel.querySelectorAll('[data-order-status]').forEach((button) => {
+        button.addEventListener('click', () => {
+            orderStatus = button.getAttribute('data-order-status') || 'Diproses';
+            cartPanel.querySelectorAll('[data-order-status]').forEach((choice) => {
+                choice.setAttribute('aria-pressed', String(choice === button));
+            });
+        });
+    });
+
+    processOrderButton?.addEventListener('click', () => {
+        if (cartNotice instanceof HTMLElement) {
+            cartNotice.textContent = cart.size === 0
+                ? 'Tambahkan menu ke keranjang terlebih dahulu.'
+                : `Pratinjau ${orderStatus.toLocaleLowerCase('id-ID')} via ${paymentMethod}; transaksi belum disimpan.`;
+        }
+    });
+
+    updateCatalog();
+    updateCart();
+}
+
+const menuManagement = document.querySelector('[data-menu-management]');
+
+if (menuManagement instanceof HTMLElement) {
+    const searchInput = menuManagement.querySelector('[data-manage-search]');
+    const categoryFilters = [...menuManagement.querySelectorAll('[data-manage-category]')];
+    const menuRows = [...menuManagement.querySelectorAll('[data-manage-menu-row]')];
+    const noResults = menuManagement.querySelector('[data-menu-no-results]');
+    const notice = menuManagement.querySelector('[data-menu-management-notice]');
+    const menuDialog = document.querySelector('[data-menu-dialog]');
+    const deleteDialog = document.querySelector('[data-menu-delete-dialog]');
+    const deleteMenuName = deleteDialog?.querySelector('[data-menu-delete-name]');
+    const confirmDeleteButton = deleteDialog?.querySelector('[data-confirm-menu-delete]');
+    const menuForm = menuDialog?.querySelector('[data-menu-preview-form]');
+    const dialogTitle = menuDialog?.querySelector('[data-menu-dialog-title]');
+    const dialogNotice = menuDialog?.querySelector('[data-menu-dialog-notice]');
+    const dialogSubmit = menuDialog?.querySelector('[data-menu-dialog-submit]');
+    const nameInput = menuDialog?.querySelector('#menu-name');
+    const categoryInput = menuDialog?.querySelector('#menu-category');
+    const priceInput = menuDialog?.querySelector('#menu-price');
+    const statusInput = menuDialog?.querySelector('#menu-availability');
+    const descriptionInput = menuDialog?.querySelector('#menu-description');
+    let activeCategory = '*';
+    let pendingDeleteMenuName = '';
+
+    const updateMenuList = () => {
+        const searchTerm = searchInput instanceof HTMLInputElement
+            ? searchInput.value.trim().toLocaleLowerCase('id-ID')
+            : '';
+        let visibleCount = 0;
+
+        menuRows.forEach((row) => {
+            const matchesCategory = activeCategory === '*' || row.dataset.menuCategory === activeCategory;
+            const searchableText = `${row.dataset.menuName || ''} ${row.dataset.menuDescription || ''}`.toLocaleLowerCase('id-ID');
+            const matchesSearch = searchableText.includes(searchTerm);
+            const isVisible = matchesCategory && matchesSearch;
+
+            row.hidden = !isVisible;
+            visibleCount += Number(isVisible);
+        });
+
+        if (noResults instanceof HTMLTableRowElement) {
+            noResults.hidden = visibleCount > 0 || menuRows.length === 0;
+        }
+    };
+
+    searchInput?.addEventListener('input', updateMenuList);
+
+    categoryFilters.forEach((button) => {
+        button.addEventListener('click', () => {
+            activeCategory = button.getAttribute('data-manage-category') || '*';
+            categoryFilters.forEach((filter) => {
+                filter.setAttribute('aria-pressed', String(filter === button));
+            });
+            updateMenuList();
+        });
+    });
+
+    menuManagement.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element) || !(notice instanceof HTMLElement)) {
+            return;
+        }
+
+        const actionButton = event.target.closest('[data-menu-action]');
+        if (!actionButton) {
+            return;
+        }
+
+        const action = actionButton.getAttribute('data-menu-action');
+        const menuName = actionButton.getAttribute('data-menu-name');
+
+        if (action === 'add' && menuDialog instanceof HTMLDialogElement
+            && menuForm instanceof HTMLFormElement) {
+            menuForm.reset();
+            if (dialogTitle instanceof HTMLElement) {
+                dialogTitle.textContent = 'Tambah Menu Baru';
+            }
+            if (dialogSubmit instanceof HTMLButtonElement) {
+                dialogSubmit.textContent = 'Simpan Menu';
+            }
+            if (dialogNotice instanceof HTMLElement) {
+                dialogNotice.textContent = '';
+            }
+            menuDialog.showModal();
+        } else if (action === 'edit' && menuDialog instanceof HTMLDialogElement
+            && menuForm instanceof HTMLFormElement) {
+            const menuRow = actionButton.closest('[data-manage-menu-row]');
+
+            if (!(menuRow instanceof HTMLTableRowElement)) {
+                return;
+            }
+
+            menuForm.reset();
+            if (nameInput instanceof HTMLInputElement) {
+                nameInput.value = menuRow.dataset.menuName || '';
+            }
+            if (categoryInput instanceof HTMLSelectElement) {
+                categoryInput.value = menuRow.dataset.menuCategory || '';
+            }
+            if (priceInput instanceof HTMLInputElement) {
+                priceInput.value = menuRow.dataset.menuPrice || '';
+            }
+            if (statusInput instanceof HTMLSelectElement) {
+                statusInput.value = menuRow.dataset.menuStatus === 'Tersedia' ? '1' : '0';
+            }
+            if (descriptionInput instanceof HTMLTextAreaElement) {
+                descriptionInput.value = menuRow.dataset.menuDescription || '';
+            }
+            if (dialogTitle instanceof HTMLElement) {
+                dialogTitle.textContent = `Ubah ${menuName || 'Menu'}`;
+            }
+            if (dialogSubmit instanceof HTMLButtonElement) {
+                dialogSubmit.textContent = 'Simpan Perubahan';
+            }
+            if (dialogNotice instanceof HTMLElement) {
+                dialogNotice.textContent = '';
+            }
+            menuDialog.showModal();
+        } else if (action === 'delete' && menuName) {
+            if (!(deleteDialog instanceof HTMLDialogElement)
+                || !(deleteMenuName instanceof HTMLElement)) {
+                notice.textContent = 'Modal hapus menu tidak tersedia.';
+                return;
+            }
+
+            pendingDeleteMenuName = menuName;
+            deleteMenuName.textContent = menuName;
+            deleteDialog.showModal();
+        }
+    });
+
+    deleteDialog?.querySelectorAll('[data-close-menu-delete]').forEach((button) => {
+        button.addEventListener('click', () => {
+            pendingDeleteMenuName = '';
+            if (deleteDialog instanceof HTMLDialogElement) {
+                deleteDialog.close();
+            }
+        });
+    });
+
+    deleteDialog?.addEventListener('click', (event) => {
+        if (event.target === deleteDialog && deleteDialog instanceof HTMLDialogElement) {
+            pendingDeleteMenuName = '';
+            deleteDialog.close();
+        }
+    });
+
+    confirmDeleteButton?.addEventListener('click', () => {
+        if (!(deleteDialog instanceof HTMLDialogElement) || !pendingDeleteMenuName) {
+            return;
+        }
+
+        notice.textContent = `Hapus "${pendingDeleteMenuName}" belum tersambung; data tidak dihapus.`;
+        pendingDeleteMenuName = '';
+        deleteDialog.close();
+    });
+
+    menuDialog?.querySelectorAll('[data-close-menu-dialog]').forEach((button) => {
+        button.addEventListener('click', () => {
+            if (menuDialog instanceof HTMLDialogElement) {
+                menuDialog.close();
+            }
+        });
+    });
+
+    menuForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!(dialogNotice instanceof HTMLElement) || !(menuDialog instanceof HTMLDialogElement)) {
+            return;
+        }
+
+        dialogNotice.textContent = 'Pratinjau formulir saja; perubahan belum disimpan ke database.';
+        menuDialog.close();
+        if (notice instanceof HTMLElement) {
+            notice.textContent = dialogNotice.textContent;
+        }
+    });
+
+    updateMenuList();
+}
+
+const orderHistory = document.querySelector('[data-order-history]');
+
+if (orderHistory instanceof HTMLElement) {
+    const historySearchForm = orderHistory.querySelector('[data-history-search-form]');
+    const historySearchInput = historySearchForm?.querySelector('[data-history-search]');
+    const historyNotice = orderHistory.querySelector('[data-history-notice]');
+    const receiptDialog = document.querySelector('[data-receipt-dialog]');
+    const receiptContent = receiptDialog?.querySelector('[data-receipt-content]');
+    const printReceiptButton = receiptDialog?.querySelector('[data-print-receipt]');
+    let searchTimeout;
+    let submittedSearch = historySearchInput instanceof HTMLInputElement
+        ? historySearchInput.value.trim()
+        : '';
+
+    historySearchInput?.addEventListener('input', () => {
+        if (!(historySearchForm instanceof HTMLFormElement)
+            || !(historySearchInput instanceof HTMLInputElement)) {
+            return;
+        }
+
+        window.clearTimeout(searchTimeout);
+        if (historySearchInput.value.trim() === submittedSearch) {
+            return;
+        }
+
+        searchTimeout = window.setTimeout(() => {
+            historySearchForm.requestSubmit();
+        }, 450);
+    });
+
+    historySearchForm?.addEventListener('submit', () => {
+        window.clearTimeout(searchTimeout);
+        if (historySearchInput instanceof HTMLInputElement) {
+            submittedSearch = historySearchInput.value.trim();
+        }
+    });
+
+    orderHistory.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const completeButton = event.target.closest('[data-order-preview-complete]');
+        if (completeButton) {
+            if (historyNotice instanceof HTMLElement) {
+                historyNotice.textContent = 'Halaman ini hanya-baca; status pesanan tidak diubah.';
+            }
+            return;
+        }
+
+        const receiptButton = event.target.closest('[data-receipt-open]');
+        const orderCard = receiptButton?.closest('[data-order-card]');
+        const receiptTemplate = orderCard?.querySelector('[data-receipt-template]');
+
+        if (receiptTemplate instanceof HTMLTemplateElement
+            && receiptContent instanceof HTMLElement
+            && receiptDialog instanceof HTMLDialogElement) {
+            receiptContent.replaceChildren(receiptTemplate.content.cloneNode(true));
+            receiptDialog.showModal();
+        }
+    });
+
+    receiptDialog?.querySelectorAll('[data-close-receipt]').forEach((button) => {
+        button.addEventListener('click', () => {
+            if (receiptDialog instanceof HTMLDialogElement) {
+                receiptDialog.close();
+            }
+        });
+    });
+
+    receiptDialog?.addEventListener('click', (event) => {
+        if (event.target === receiptDialog && receiptDialog instanceof HTMLDialogElement) {
+            receiptDialog.close();
+        }
+    });
+
+    printReceiptButton?.addEventListener('click', () => {
+        const clearPrintMode = () => {
+            document.body.classList.remove('printing-receipt');
+        };
+
+        document.body.classList.add('printing-receipt');
+        window.addEventListener('afterprint', clearPrintMode, { once: true });
+        window.print();
+    });
+}

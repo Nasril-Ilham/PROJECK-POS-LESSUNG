@@ -8,8 +8,8 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-background text-on-surface type-body-md">
-    <div class="flex min-h-screen flex-col">
-        <header class="mx-auto w-full max-w-[720px] px-gutter-lg pt-gutter-lg sm:pt-gutter-xl">
+    <div class="flex min-h-screen w-full min-w-0 flex-col">
+        <header class="w-full min-w-0 px-gutter-lg pt-gutter-lg sm:pt-gutter-xl">
             <a href="{{ route('login.kasir') }}" class="inline-flex items-center gap-gutter-sm" aria-label="LessungCoffee POS">
                 <span class="grid size-8 place-items-center rounded-md bg-primary text-on-primary">
                     <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current" stroke-width="1.8">
@@ -23,8 +23,8 @@
             </a>
         </header>
 
-        <main class="flex flex-1 items-center justify-center px-gutter-md py-section">
-            <section aria-labelledby="login-title" class="w-full max-w-[336px] rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+        <main class="flex w-full min-w-0 flex-1 items-center justify-start px-gutter-md py-section sm:justify-center">
+            <section aria-labelledby="login-title" class="w-full min-w-0 max-w-[336px] rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg">
                 <h1 id="login-title" class="type-headline-md">Masuk ke Sistem</h1>
                 <p class="mt-gutter-xs type-body-md text-on-surface-variant">Pilih peran akses lalu masukkan username atau email dan kata sandi Anda.</p>
 
@@ -87,7 +87,7 @@
             </section>
         </main>
 
-        <footer class="mx-auto w-full max-w-[720px] px-gutter-lg pb-gutter-lg type-label-md text-on-surface-variant">
+        <footer class="w-full min-w-0 px-gutter-lg pb-gutter-lg type-label-md text-on-surface-variant">
             LessungCoffee POS
         </footer>
     </div>

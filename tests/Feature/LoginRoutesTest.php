@@ -6,6 +6,12 @@ use Tests\TestCase;
 
 class LoginRoutesTest extends TestCase
 {
+    public function test_homepage_redirects_to_the_admin_login(): void
+    {
+        $this->get('/')
+            ->assertRedirect(route('login.admin'));
+    }
+
     public function test_login_shortcut_redirects_to_the_cashier_login(): void
     {
         $this->get(route('login'))
