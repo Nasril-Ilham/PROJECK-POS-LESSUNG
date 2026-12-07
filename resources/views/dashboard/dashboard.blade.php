@@ -34,7 +34,7 @@
                 </a>
             </header>
 
-            <section aria-label="Ringkasan pendapatan" class="mt-gutter-lg grid gap-gutter-md md:grid-cols-3">
+            <section aria-label="Ringkasan pendapatan" class="mt-gutter-lg grid gap-gutter-md md:grid-cols-2 xl:grid-cols-4">
                 <article class="min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
                     <div class="flex items-start justify-between gap-gutter-sm">
                         <p class="type-label-lg text-on-surface-variant">Total Pendapatan Hari Ini</p>
@@ -75,6 +75,19 @@
                     </div>
                     <p class="mt-gutter-xs type-title-lg rupiah">Rp {{ number_format($qrisRevenue, 0, ',', '.') }}</p>
                     <p class="mt-gutter-xs type-label-md text-on-surface-variant">{{ $qrisTransactions }} transaksi QRIS</p>
+                </article>
+
+                <article class="min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
+                    <div class="flex items-start justify-between gap-gutter-sm">
+                        <p class="type-label-lg text-on-surface-variant">Pendapatan Bulan Ini</p>
+                        <span class="grid size-8 shrink-0 place-items-center rounded-md bg-primary-container text-on-primary-container">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6m0 0h-3m3 0v3" />
+                            </svg>
+                        </span>
+                    </div>
+                    <p class="mt-gutter-xs type-title-lg rupiah">Rp {{ number_format($monthlyRevenue, 0, ',', '.') }}</p>
+                    <p class="mt-gutter-xs type-label-md text-on-surface-variant">{{ $monthLabel }} · {{ $monthlyTransactions }} transaksi</p>
                 </article>
             </section>
 

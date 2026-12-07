@@ -1,6 +1,8 @@
 <dialog data-menu-dialog aria-labelledby="menu-dialog-title"
     class="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-[360px] overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-sm">
-    <form data-menu-preview-form>
+    <form data-menu-form data-store-url="{{ route('menu.store') }}" method="POST" action="{{ route('menu.store') }}" enctype="multipart/form-data">
+        @csrf
+        <input type="hidden" name="_method" data-menu-method value="" disabled>
         <header class="flex items-start justify-between gap-gutter-sm">
             <div class="flex items-center gap-gutter-sm">
                 <span class="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-on-primary">

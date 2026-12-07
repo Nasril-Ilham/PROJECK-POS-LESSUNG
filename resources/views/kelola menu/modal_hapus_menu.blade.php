@@ -1,5 +1,8 @@
 <dialog data-menu-delete-dialog aria-labelledby="menu-delete-title" aria-describedby="menu-delete-description"
     class="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-[360px] overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-sm">
+    <form data-menu-delete-form method="POST" action="{{ route('menu.manage') }}">
+        @csrf
+        @method('DELETE')
     <div class="flex flex-col items-center text-center">
         <span class="grid size-10 place-items-center rounded-full bg-error-container text-error">
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current" stroke-width="1.8">
@@ -17,9 +20,10 @@
             class="inline-flex min-h-10 items-center justify-center rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm type-label-lg transition-state hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             Batal
         </button>
-        <button type="button" data-confirm-menu-delete
+        <button type="submit" data-confirm-menu-delete
             class="inline-flex min-h-10 items-center justify-center rounded-md bg-error px-gutter-md py-gutter-sm type-label-lg text-on-error transition-state hover:bg-error/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error">
             Ya, Hapus
         </button>
     </div>
+    </form>
 </dialog>

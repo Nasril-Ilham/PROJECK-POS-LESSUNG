@@ -57,6 +57,8 @@ class RiwayatRoutesTest extends TestCase
             ->assertSee('Sinta Dewi')
             ->assertSee('2x Es Kopi Aren')
             ->assertSee('Rp 50.000')
+            ->assertSee('Selesaikan')
+            ->assertSee('Hapus')
             ->assertSee('Detail Struk')
             ->assertSee('Cetak Struk')
             ->assertDontSee('Transaksi Kemarin');
@@ -96,5 +98,104 @@ class RiwayatRoutesTest extends TestCase
             ->get(route('riwayat.index', ['period' => 'year']))
             ->assertRedirect()
             ->assertSessionHasErrors('period');
+    }
+
+    public function test_order_can_be_marked_complete_from_history(): void
+    {
+        $cashier = User::factory()->create();
+        $order = Order::create([
+            'kode_order' => 'LSG-COMPLETE-001',
+            'id_user' => $cashier->id_user,
+            'nama_pelanggan' => 'Pelanggan',
+            'metode_bayar' => Order::BAYAR_QRIS,
+        ]);
+
+        $this->actingAs($cashier)
+            ->patch(route('riwayat.complete', $order))
+            ->assertRedirect()
+            ->assertSessionHas('success', 'Pesanan berhasil ditandai selesai.');
+
+        $this->assertDatabaseHas('orders', [
+            'id_order' => $order->id_order,
+            'status_order' => Order::STATUS_SELESAI,
+        ]);
+
+        $this->get(route('riwayat.index'))
+            ->assertOk()
+            ->assertSee('Selesai')
+            ->assertDontSee('Selesaikan');
+    }
+
+    public function test_admin_can_delete_order_history_and_its_items(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $menu = Menu::create([
+            'nama_menu' => 'Es Kopi Aren',
+            'kategori' => 'Kopi',
+            'harga' => 25_000,
+            'status_tersedia' => true,
+        ]);
+        $order = Order::create([
+            'kode_order' => 'LSG-DELETE-001',
+            'id_user' => $admin->id_user,
+            'nama_pelanggan' => 'Pelanggan',
+            'metode_bayar' => Order::BAYAR_QRIS,
+        ]);
+        $orderItem = $order->orderItems()->create([
+            'id_menu' => $menu->id_menu,
+            'qty' => 1,
+            'harga_satuan' => 25_000,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('riwayat.destroy', $order))
+            ->assertRedirect()
+            ->assertSessionHas('success', 'Riwayat pesanan berhasil dihapus.');
+
+        $this->assertDatabaseMissing('orders', ['id_order' => $order->id_order]);
+        $this->assertDatabaseMissing('order_items', ['id_detail' => $orderItem->id_detail]);
+    }
+
+    public function test_cashier_cannot_delete_order_history(): void
+    {
+        $cashier = User::factory()->create();
+        $order = Order::create([
+            'kode_order' => 'LSG-DELETE-002',
+            'id_user' => $cashier->id_user,
+            'nama_pelanggan' => 'Pelanggan',
+            'metode_bayar' => Order::BAYAR_QRIS,
+        ]);
+
+        $this->actingAs($cashier)
+            ->get(route('riwayat.index'))
+            ->assertOk()
+            ->assertDontSee('Hapus');
+
+        $this->delete(route('riwayat.destroy', $order))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('orders', ['id_order' => $order->id_order]);
+    }
+
+    public function test_order_history_actions_redirect_guests_to_login(): void
+    {
+        $cashier = User::factory()->create();
+        $order = Order::create([
+            'kode_order' => 'LSG-GUEST-001',
+            'id_user' => $cashier->id_user,
+            'nama_pelanggan' => 'Pelanggan',
+            'metode_bayar' => Order::BAYAR_QRIS,
+        ]);
+
+        $this->patch(route('riwayat.complete', $order))
+            ->assertRedirect(route('login.admin'));
+
+        $this->delete(route('riwayat.destroy', $order))
+            ->assertRedirect(route('login.admin'));
+
+        $this->assertDatabaseHas('orders', [
+            'id_order' => $order->id_order,
+            'status_order' => Order::STATUS_DIPROSES,
+        ]);
     }
 }

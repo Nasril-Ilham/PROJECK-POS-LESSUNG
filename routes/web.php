@@ -28,9 +28,17 @@ Route::middleware('auth')->group(function () {
         ->name('dashboard');
     Route::get('/menu', MenuKasirController::class)->name('menu.index');
     Route::post('/orders', [MenuKasirController::class, 'store'])->name('orders.store');
-    Route::get('/kelola-menu', KelolaMenuController::class)
-        ->middleware('can:manage-menu')
-        ->name('menu.manage');
+    Route::middleware('can:manage-menu')->group(function () {
+        Route::get('/kelola-menu', KelolaMenuController::class)->name('menu.manage');
+        Route::post('/kelola-menu', [KelolaMenuController::class, 'store'])->name('menu.store');
+        Route::put('/kelola-menu/{menu}', [KelolaMenuController::class, 'update'])->name('menu.update');
+        Route::delete('/kelola-menu/{menu}', [KelolaMenuController::class, 'destroy'])->name('menu.destroy');
+    });
     Route::get('/riwayat', RiwayatController::class)->name('riwayat.index');
+    Route::patch('/riwayat/{order}/complete', [RiwayatController::class, 'complete'])
+        ->name('riwayat.complete');
+    Route::delete('/riwayat/{order}', [RiwayatController::class, 'destroy'])
+        ->middleware('can:manage-order-history')
+        ->name('riwayat.destroy');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });

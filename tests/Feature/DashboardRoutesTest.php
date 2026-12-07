@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,6 +14,8 @@ class DashboardRoutesTest extends TestCase
 
     public function test_homepage_shows_today_payment_totals_and_excludes_older_orders(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-15 12:00:00', 'Asia/Jakarta'));
+
         $user = User::factory()->admin()->create();
         $today = now('Asia/Jakarta');
         $orders = [
@@ -31,9 +34,16 @@ class DashboardRoutesTest extends TestCase
                 'total_bayar' => 80_000,
             ],
             [
-                'kode_order' => 'LSG-TEST-OLD',
-                'nama_pelanggan' => 'Transaksi Kemarin',
+                'kode_order' => 'LSG-TEST-MONTH',
+                'nama_pelanggan' => 'Transaksi Bulan Ini',
                 'waktu_order' => $today->copy()->subDay()->setTime(23, 0)->utc(),
+                'metode_bayar' => Order::BAYAR_CASH,
+                'total_bayar' => 40_000,
+            ],
+            [
+                'kode_order' => 'LSG-TEST-OLD',
+                'nama_pelanggan' => 'Transaksi Bulan Lalu',
+                'waktu_order' => $today->copy()->subMonthNoOverflow()->setTime(23, 0)->utc(),
                 'metode_bayar' => Order::BAYAR_CASH,
                 'total_bayar' => 999_999,
             ],
@@ -55,12 +65,17 @@ class DashboardRoutesTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Ringkasan Transaksi')
+            ->assertSee('Pendapatan Bulan Ini')
+            ->assertSee('Desember 2026')
+            ->assertSee('Rp 240.000')
+            ->assertSee('3 transaksi')
             ->assertSee('Rp 200.000')
             ->assertSee('Rp 120.000')
             ->assertSee('Rp 80.000')
             ->assertSee('2 transaksi tercatat hari ini')
             ->assertSee('Pelanggan QRIS')
-            ->assertDontSee('Transaksi Kemarin')
+            ->assertDontSee('Transaksi Bulan Ini')
+            ->assertDontSee('Transaksi Bulan Lalu')
             ->assertDontSee('Rp 999.999');
     }
 

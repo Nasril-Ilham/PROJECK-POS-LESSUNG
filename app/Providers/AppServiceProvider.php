@@ -33,5 +33,6 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('view-dashboard', fn (User $user): bool => $user->isAdmin());
         Gate::define('manage-menu', fn (User $user): bool => $user->isAdmin());
+        Gate::define('manage-order-history', fn (User $user): bool => $user->isAdmin());
     }
 }

@@ -529,8 +529,9 @@ if (menuManagement instanceof HTMLElement) {
     const menuDialog = document.querySelector('[data-menu-dialog]');
     const deleteDialog = document.querySelector('[data-menu-delete-dialog]');
     const deleteMenuName = deleteDialog?.querySelector('[data-menu-delete-name]');
-    const confirmDeleteButton = deleteDialog?.querySelector('[data-confirm-menu-delete]');
-    const menuForm = menuDialog?.querySelector('[data-menu-preview-form]');
+    const deleteForm = deleteDialog?.querySelector('[data-menu-delete-form]');
+    const menuForm = menuDialog?.querySelector('[data-menu-form]');
+    const menuMethod = menuForm?.querySelector('[data-menu-method]');
     const dialogTitle = menuDialog?.querySelector('[data-menu-dialog-title]');
     const dialogNotice = menuDialog?.querySelector('[data-menu-dialog-notice]');
     const dialogSubmit = menuDialog?.querySelector('[data-menu-dialog-submit]');
@@ -540,7 +541,6 @@ if (menuManagement instanceof HTMLElement) {
     const statusInput = menuDialog?.querySelector('#menu-availability');
     const descriptionInput = menuDialog?.querySelector('#menu-description');
     let activeCategory = '*';
-    let pendingDeleteMenuName = '';
 
     const updateMenuList = () => {
         const searchTerm = searchInput instanceof HTMLInputElement
@@ -590,7 +590,16 @@ if (menuManagement instanceof HTMLElement) {
 
         if (action === 'add' && menuDialog instanceof HTMLDialogElement
             && menuForm instanceof HTMLFormElement) {
+            const storeUrl = menuForm.dataset.storeUrl;
+            if (!storeUrl || !(menuMethod instanceof HTMLInputElement)) {
+                notice.textContent = 'Form menu tidak dapat disiapkan.';
+                return;
+            }
+
             menuForm.reset();
+            menuForm.action = storeUrl;
+            menuMethod.value = '';
+            menuMethod.disabled = true;
             if (dialogTitle instanceof HTMLElement) {
                 dialogTitle.textContent = 'Tambah Menu Baru';
             }
@@ -604,12 +613,19 @@ if (menuManagement instanceof HTMLElement) {
         } else if (action === 'edit' && menuDialog instanceof HTMLDialogElement
             && menuForm instanceof HTMLFormElement) {
             const menuRow = actionButton.closest('[data-manage-menu-row]');
+            const updateUrl = actionButton.getAttribute('data-menu-update-url');
 
-            if (!(menuRow instanceof HTMLTableRowElement)) {
+            if (!(menuRow instanceof HTMLTableRowElement)
+                || !updateUrl
+                || !(menuMethod instanceof HTMLInputElement)) {
+                notice.textContent = 'Form edit menu tidak dapat disiapkan.';
                 return;
             }
 
             menuForm.reset();
+            menuForm.action = updateUrl;
+            menuMethod.value = 'PUT';
+            menuMethod.disabled = false;
             if (nameInput instanceof HTMLInputElement) {
                 nameInput.value = menuRow.dataset.menuName || '';
             }
@@ -636,13 +652,16 @@ if (menuManagement instanceof HTMLElement) {
             }
             menuDialog.showModal();
         } else if (action === 'delete' && menuName) {
+            const deleteUrl = actionButton.getAttribute('data-menu-delete-url');
             if (!(deleteDialog instanceof HTMLDialogElement)
-                || !(deleteMenuName instanceof HTMLElement)) {
+                || !(deleteMenuName instanceof HTMLElement)
+                || !(deleteForm instanceof HTMLFormElement)
+                || !deleteUrl) {
                 notice.textContent = 'Modal hapus menu tidak tersedia.';
                 return;
             }
 
-            pendingDeleteMenuName = menuName;
+            deleteForm.action = deleteUrl;
             deleteMenuName.textContent = menuName;
             deleteDialog.showModal();
         }
@@ -650,7 +669,6 @@ if (menuManagement instanceof HTMLElement) {
 
     deleteDialog?.querySelectorAll('[data-close-menu-delete]').forEach((button) => {
         button.addEventListener('click', () => {
-            pendingDeleteMenuName = '';
             if (deleteDialog instanceof HTMLDialogElement) {
                 deleteDialog.close();
             }
@@ -659,19 +677,8 @@ if (menuManagement instanceof HTMLElement) {
 
     deleteDialog?.addEventListener('click', (event) => {
         if (event.target === deleteDialog && deleteDialog instanceof HTMLDialogElement) {
-            pendingDeleteMenuName = '';
             deleteDialog.close();
         }
-    });
-
-    confirmDeleteButton?.addEventListener('click', () => {
-        if (!(deleteDialog instanceof HTMLDialogElement) || !pendingDeleteMenuName) {
-            return;
-        }
-
-        notice.textContent = `Hapus "${pendingDeleteMenuName}" belum tersambung; data tidak dihapus.`;
-        pendingDeleteMenuName = '';
-        deleteDialog.close();
     });
 
     menuDialog?.querySelectorAll('[data-close-menu-dialog]').forEach((button) => {
@@ -682,19 +689,6 @@ if (menuManagement instanceof HTMLElement) {
         });
     });
 
-    menuForm?.addEventListener('submit', (event) => {
-        event.preventDefault();
-        if (!(dialogNotice instanceof HTMLElement) || !(menuDialog instanceof HTMLDialogElement)) {
-            return;
-        }
-
-        dialogNotice.textContent = 'Pratinjau formulir saja; perubahan belum disimpan ke database.';
-        menuDialog.close();
-        if (notice instanceof HTMLElement) {
-            notice.textContent = dialogNotice.textContent;
-        }
-    });
-
     updateMenuList();
 }
 
@@ -703,7 +697,10 @@ const orderHistory = document.querySelector('[data-order-history]');
 if (orderHistory instanceof HTMLElement) {
     const historySearchForm = orderHistory.querySelector('[data-history-search-form]');
     const historySearchInput = historySearchForm?.querySelector('[data-history-search]');
-    const historyNotice = orderHistory.querySelector('[data-history-notice]');
+    const historyDeleteDialog = document.querySelector('[data-history-delete-dialog]');
+    const historyDeleteCode = historyDeleteDialog?.querySelector('[data-history-delete-code]');
+    const confirmHistoryDeleteButton = historyDeleteDialog?.querySelector('[data-confirm-history-delete]');
+    let pendingHistoryDeleteForm = null;
     let searchTimeout;
     let submittedSearch = historySearchInput instanceof HTMLInputElement
         ? historySearchInput.value.trim()
@@ -737,11 +734,15 @@ if (orderHistory instanceof HTMLElement) {
             return;
         }
 
-        const completeButton = event.target.closest('[data-order-preview-complete]');
-        if (completeButton) {
-            if (historyNotice instanceof HTMLElement) {
-                historyNotice.textContent = 'Halaman ini hanya-baca; status pesanan tidak diubah.';
-            }
+        const deleteButton = event.target.closest('[data-order-delete-open]');
+        const deleteForm = deleteButton?.closest('[data-order-delete-form]');
+
+        if (deleteForm instanceof HTMLFormElement
+            && historyDeleteDialog instanceof HTMLDialogElement
+            && historyDeleteCode instanceof HTMLElement) {
+            pendingHistoryDeleteForm = deleteForm;
+            historyDeleteCode.textContent = deleteButton.getAttribute('data-order-code') || '';
+            historyDeleteDialog.showModal();
             return;
         }
 
@@ -757,4 +758,32 @@ if (orderHistory instanceof HTMLElement) {
         }
     });
 
+    historyDeleteDialog?.querySelectorAll('[data-close-history-delete]').forEach((button) => {
+        button.addEventListener('click', () => {
+            pendingHistoryDeleteForm = null;
+            if (historyDeleteDialog instanceof HTMLDialogElement) {
+                historyDeleteDialog.close();
+            }
+        });
+    });
+
+    historyDeleteDialog?.addEventListener('click', (event) => {
+        if (event.target === historyDeleteDialog && historyDeleteDialog instanceof HTMLDialogElement) {
+            pendingHistoryDeleteForm = null;
+            historyDeleteDialog.close();
+        }
+    });
+
+    confirmHistoryDeleteButton?.addEventListener('click', () => {
+        if (!(pendingHistoryDeleteForm instanceof HTMLFormElement)) {
+            return;
+        }
+
+        const formToSubmit = pendingHistoryDeleteForm;
+        pendingHistoryDeleteForm = null;
+        if (historyDeleteDialog instanceof HTMLDialogElement) {
+            historyDeleteDialog.close();
+        }
+        formToSubmit.requestSubmit();
+    });
 }

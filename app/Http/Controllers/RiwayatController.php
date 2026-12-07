@@ -5,11 +5,34 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class RiwayatController extends Controller
 {
+    public function complete(Order $order): RedirectResponse
+    {
+        if (! $order->tandaiSelesai()) {
+            return back()->withErrors([
+                'order' => 'Status pesanan gagal diperbarui.',
+            ]);
+        }
+
+        return back()->with('success', 'Pesanan berhasil ditandai selesai.');
+    }
+
+    public function destroy(Order $order): RedirectResponse
+    {
+        if (! $order->delete()) {
+            return back()->withErrors([
+                'order' => 'Riwayat pesanan gagal dihapus.',
+            ]);
+        }
+
+        return back()->with('success', 'Riwayat pesanan berhasil dihapus.');
+    }
+
     public function __invoke(Request $request): View
     {
         $filters = $request->validate([

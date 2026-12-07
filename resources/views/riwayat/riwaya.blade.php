@@ -53,7 +53,7 @@
                 </nav>
             </div>
 
-            <p data-history-notice role="status" aria-live="polite" class="mt-gutter-sm min-h-5 type-label-md text-on-surface-variant"></p>
+            <p data-history-notice role="status" aria-live="polite" class="mt-gutter-sm min-h-5 type-label-md text-on-surface-variant">{{ session('success') ?? $errors->first('order') }}</p>
 
             <section aria-label="Daftar transaksi" class="mt-gutter-md grid gap-gutter-md md:grid-cols-2 xl:grid-cols-3">
                 @forelse ($orders as $order)
@@ -97,19 +97,36 @@
                             </div>
                             <div class="flex items-center gap-gutter-xs">
                                 @if ($order->status_order === \App\Models\Order::STATUS_DIPROSES)
-                                    <button type="button" data-order-preview-complete
-                                        class="inline-flex min-h-9 items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-sm py-gutter-xs type-label-md text-on-primary transition-state hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                                        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="1.8">
-                                            <circle cx="12" cy="12" r="9" />
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="m8 12 2.5 2.5L16 9" />
-                                        </svg>
-                                        Selesaikan
-                                    </button>
+                                    <form method="POST" action="{{ route('riwayat.complete', $order) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit"
+                                            class="inline-flex min-h-9 items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-sm py-gutter-xs type-label-md text-on-primary transition-state hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                                            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="1.8">
+                                                <circle cx="12" cy="12" r="9" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="m8 12 2.5 2.5L16 9" />
+                                            </svg>
+                                            Selesaikan
+                                        </button>
+                                    </form>
                                 @endif
                                 <button type="button" data-receipt-open
                                     class="inline-flex min-h-9 items-center justify-center rounded-md bg-secondary px-gutter-sm py-gutter-xs type-label-md text-on-secondary transition-state hover:bg-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
                                     Detail Struk
                                 </button>
+                                @can('manage-order-history')
+                                    <form method="POST" action="{{ route('riwayat.destroy', $order) }}" data-order-delete-form>
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="button" data-order-delete-open data-order-code="{{ $order->kode_order }}"
+                                            class="inline-flex min-h-9 items-center justify-center gap-gutter-xs rounded-md bg-error-container px-gutter-sm py-gutter-xs type-label-md text-on-error-container transition-state hover:bg-error/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error">
+                                            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="1.8">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+                                            </svg>
+                                            Hapus
+                                        </button>
+                                    </form>
+                                @endcan
                             </div>
                         </footer>
 
@@ -152,6 +169,34 @@
             @endif
         </main>
     </div>
+
+    @can('manage-order-history')
+        <dialog data-history-delete-dialog aria-labelledby="history-delete-title" aria-describedby="history-delete-description"
+            class="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-[360px] overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-sm">
+            <div class="flex flex-col items-center text-center">
+                <span class="grid size-10 place-items-center rounded-full bg-error-container text-error">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.8 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z" />
+                    </svg>
+                </span>
+                <h2 id="history-delete-title" class="mt-gutter-sm type-title-md">Konfirmasi Hapus Riwayat</h2>
+                <p id="history-delete-description" class="mt-gutter-xs type-body-md text-on-surface-variant">
+                    Hapus pesanan <span data-history-delete-code class="font-semibold text-on-surface"></span> beserta detail itemnya secara permanen?
+                </p>
+            </div>
+
+            <div class="mt-gutter-md grid grid-cols-2 gap-gutter-sm">
+                <button type="button" data-close-history-delete
+                    class="inline-flex min-h-10 items-center justify-center rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm type-label-lg transition-state hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                    Batal
+                </button>
+                <button type="button" data-confirm-history-delete
+                    class="inline-flex min-h-10 items-center justify-center rounded-md bg-error px-gutter-md py-gutter-sm type-label-lg text-on-error transition-state hover:bg-error/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error">
+                    Ya, Hapus
+                </button>
+            </div>
+        </dialog>
+    @endcan
 
     <dialog data-receipt-dialog aria-label="Detail struk"
         class="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-xl backdrop:bg-black/55 backdrop:backdrop-blur-sm">

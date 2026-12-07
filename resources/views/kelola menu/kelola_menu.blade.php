@@ -52,7 +52,7 @@
                 </nav>
             </div>
 
-            <p data-menu-management-notice role="status" aria-live="polite" class="mt-gutter-sm min-h-5 type-label-md text-on-surface-variant"></p>
+            <p data-menu-management-notice role="status" aria-live="polite" class="mt-gutter-sm min-h-5 type-label-md text-on-surface-variant">{{ session('success') ?? $errors->first() }}</p>
 
             <div class="mt-gutter-md overflow-x-auto rounded-lg border border-outline-variant bg-surface-container-lowest">
                 <table class="w-full min-w-[700px] border-collapse text-left">
@@ -88,6 +88,7 @@
                                 <td class="px-gutter-md py-gutter-md">
                                     <div class="flex justify-end gap-gutter-xs">
                                         <button type="button" data-menu-action="edit" data-menu-name="{{ $menu->nama_menu }}"
+                                            data-menu-update-url="{{ route('menu.update', $menu) }}"
                                             class="inline-flex min-h-8 items-center justify-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low px-gutter-sm type-label-md transition-state hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                                             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="1.8">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="m14 5 5 5M4 20l4-.8L19 8a2.8 2.8 0 0 0-4-4L4 15v5Z" />
@@ -95,6 +96,7 @@
                                             Ubah
                                         </button>
                                         <button type="button" data-menu-action="delete" data-menu-name="{{ $menu->nama_menu }}"
+                                            data-menu-delete-url="{{ route('menu.destroy', $menu) }}"
                                             class="inline-flex min-h-8 items-center justify-center gap-gutter-xs rounded-md bg-error-container px-gutter-sm type-label-md text-on-error-container transition-state hover:bg-error/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error">
                                             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="1.8">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
